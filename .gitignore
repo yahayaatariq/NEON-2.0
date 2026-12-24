@@ -1,0 +1,10 @@
+node_modules/
+data/
+*.db
+*.db-wal
+*.db-shm
+.env
+src-tauri/target/
+android/app/build/
+ios/App/Pods/
+.DS_Store

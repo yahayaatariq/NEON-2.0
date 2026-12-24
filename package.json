@@ -1,0 +1,23 @@
+{
+  "dependencies": {},
+  "description": "NeonSquad 2.0 \u2014 cross-platform gaming social app (shared web core, Capacitor + Tauri shells)",
+  "devDependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/ios": "^6.0.0",
+    "@tauri-apps/cli": "^2.0.0"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "name": "neonsquad-2.0",
+  "private": true,
+  "scripts": {
+    "check": "node --check src/server.mjs && node --check src/db.mjs && node --check public/app.js && node --check tests/auth-gate-google.test.mjs",
+    "start": "node src/server.mjs",
+    "test": "node --test tests/app.test.mjs tests/auth-gate-google.test.mjs"
+  },
+  "type": "module",
+  "version": "2.0.0"
+}

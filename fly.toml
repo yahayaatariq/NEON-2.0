@@ -1,0 +1,32 @@
+# Fly.io config for the NeonSquad 2.0 backend. See DEPLOY.md for exact steps.
+# Before first deploy:  fly volumes create neonsquad_data --size 1
+app = "neonsquad"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "4173"
+  NEONSQUAD_DB = "/data/neonsquad.db"
+  NEONSQUAD_SECURE_COOKIES = "1"
+  # Yahyaa's owner Gmail: verified Google sign-in with this email becomes OWNER.
+  NEONSQUAD_OWNER_EMAILS = "yahyatariq2030@gmail.com"
+  NEONSQUAD_BOOTSTRAP_OWNER = "0"
+  # GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REDIRECT_URI are secrets:
+  # set them with `fly secrets set ...`, never in this file.
+
+[http_service]
+  internal_port = 4173
+  force_https = true
+  auto_stop_machines = "off"
+  min_machines_running = 1
+
+[[mounts]]
+  source = "neonsquad_data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

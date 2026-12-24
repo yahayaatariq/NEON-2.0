@@ -1,0 +1,35 @@
+# Render blueprint for the NeonSquad 2.0 backend.
+# NOTE: persistent disk requires a paid Render instance type; without a disk the
+# SQLite database is wiped on every deploy/restart. See DEPLOY.md.
+services:
+  - type: web
+    name: neonsquad
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: neonsquad-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEONSQUAD_DB
+        value: /data/neonsquad.db
+      - key: NEONSQUAD_SECURE_COOKIES
+        value: "1"
+      # Yahyaa's owner Gmail: verified Google sign-in with this email becomes OWNER.
+      - key: NEONSQUAD_OWNER_EMAILS
+        value: yahyatariq2030@gmail.com
+      # Set these in the Render dashboard (never commit real secrets):
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # e.g. https://neonsquad.onrender.com/api/auth/google/callback
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
+      # Only for the very first password registration if not using Google owner
+      # login; set back to 0 immediately afterwards.
+      - key: NEONSQUAD_BOOTSTRAP_OWNER
+        value: "0"
