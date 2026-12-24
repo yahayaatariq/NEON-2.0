@@ -5,17 +5,13 @@ services:
   - type: web
     name: neonsquad
     runtime: docker
-    plan: starter
+    plan: free
     healthCheckPath: /api/health
-    disk:
-      name: neonsquad-data
-      mountPath: /data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
       - key: NEONSQUAD_DB
-        value: /data/neonsquad.db
+        value: /tmp/neonsquad.db
       - key: NEONSQUAD_SECURE_COOKIES
         value: "1"
       # Yahyaa's owner Gmail: verified Google sign-in with this email becomes OWNER.
