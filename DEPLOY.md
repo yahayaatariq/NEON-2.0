@@ -11,7 +11,7 @@ can do that part for you, because the account (and any payment) must be yours.
 On whichever host you pick, set this environment variable:
 
 ```
-NEONSQUAD_OWNER_EMAILS=yahyatariq2030@gmail.com
+NEONSQUAD_OWNER_EMAILS=yahyaatariq2030@gmail.com
 ```
 
 Then sign in to NeonSquad with **Continue with Google** using that Gmail.
@@ -53,7 +53,7 @@ split the data. One small instance is plenty to start.
 5. Deploy. When it finishes, open `https://YOUR-APP.onrender.com/api/health` —
    you should see `{"ok":true,...}`.
 6. Open `https://YOUR-APP.onrender.com`, tap **Continue with Google**, and sign
-   in with **yahyatariq2030@gmail.com**. On the "Are you admin?" screen choose
+   in with **yahyaatariq2030@gmail.com**. On the "Are you admin?" screen choose
    **Yes, I am an admin** — the Admin Panel should open because you are OWNER.
 7. In Google Cloud Console, add your real redirect URI (next section), and set
    `GOOGLE_REDIRECT_URI` on Render to match it exactly, then redeploy.
@@ -99,7 +99,7 @@ only in the host's environment settings.
 | `PORT` | set by the host automatically (app also defaults to 4173) |
 | `NEONSQUAD_DB` | `/data/neonsquad.db` (on the persistent disk/volume) |
 | `NEONSQUAD_SECURE_COOKIES` | `1` (HTTPS only cookies) |
-| `NEONSQUAD_OWNER_EMAILS` | `yahyatariq2030@gmail.com` |
+| `NEONSQUAD_OWNER_EMAILS` | `yahyaatariq2030@gmail.com` |
 | `GOOGLE_CLIENT_ID` | from Google Cloud Console |
 | `GOOGLE_CLIENT_SECRET` | from Google Cloud Console (secret!) |
 | `GOOGLE_REDIRECT_URI` | `https://YOUR-DOMAIN/api/auth/google/callback` |
@@ -109,7 +109,7 @@ only in the host's environment settings.
 
 1. `GET https://YOUR-DOMAIN/api/health` → `{"ok":true,...}`
 2. `GET https://YOUR-DOMAIN/api/auth/google/status` → `{"configured":true}`
-3. Sign in with Google as **yahyatariq2030@gmail.com** → "Are you admin?" →
+3. Sign in with Google as **yahyaatariq2030@gmail.com** → "Are you admin?" →
    **Yes** → Admin Panel opens (you are OWNER).
 4. Create a second normal account → "Are you admin?" → **Yes** → it must say
    the account has no admin access, and offer **Request admin access**.

@@ -16,7 +16,7 @@ services:
         value: "1"
       # Yahyaa's owner Gmail: verified Google sign-in with this email becomes OWNER.
       - key: NEONSQUAD_OWNER_EMAILS
-        value: yahyatariq2030@gmail.com
+        value: yahyaatariq2030@gmail.com
       # Set these in the Render dashboard (never commit real secrets):
       - key: GOOGLE_CLIENT_ID
         sync: false

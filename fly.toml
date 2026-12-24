@@ -12,7 +12,7 @@ primary_region = "fra"
   NEONSQUAD_DB = "/data/neonsquad.db"
   NEONSQUAD_SECURE_COOKIES = "1"
   # Yahyaa's owner Gmail: verified Google sign-in with this email becomes OWNER.
-  NEONSQUAD_OWNER_EMAILS = "yahyatariq2030@gmail.com"
+  NEONSQUAD_OWNER_EMAILS = "yahyaatariq2030@gmail.com"
   NEONSQUAD_BOOTSTRAP_OWNER = "0"
   # GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REDIRECT_URI are secrets:
   # set them with `fly secrets set ...`, never in this file.
