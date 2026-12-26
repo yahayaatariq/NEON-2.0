@@ -92,6 +92,10 @@ export function createApp(opts = {}) {
     bio: u.bio, avatarHue: u.avatar_hue,
     banned: !!u.banned, createdAt: u.created_at,
     online: !!u.last_seen_at && (Date.now() - Date.parse(u.last_seen_at.replace(' ', 'T') + 'Z')) < 90_000 });
+  // Only for the signed-in user themself: lets them see which email this
+  // account uses on the admin gate. Never use for other people's profiles.
+  const selfUser = (u) => u && ({ ...publicUser(u), email: u.email,
+    hasPassword: u.password_set !== 0, googleLinked: !!u.google_sub });
   const audit = (actorId, action, target, details) =>
     db.prepare('INSERT INTO audit_logs(actor_id,action,target,details) VALUES(?,?,?,?)')
       .run(actorId ?? null, action, target ? String(target) : null, details ? JSON.stringify(details) : null);
@@ -276,8 +280,8 @@ export function createApp(opts = {}) {
           const { salt, hash } = hashPassword(randomBytes(32).toString('hex'));
           const isFirst = db.prepare('SELECT COUNT(*) c FROM users').get().c === 0;
           const role = ownerByEmail || (isFirst && bootstrapOwner) ? 'OWNER' : 'USER';
-          const r = db.prepare(`INSERT INTO users(username,email,password_hash,password_salt,google_sub,role,avatar_hue,last_seen_at)
-            VALUES(?,?,?,?,?,?,?,datetime('now'))`)
+          const r = db.prepare(`INSERT INTO users(username,email,password_hash,password_salt,google_sub,password_set,role,avatar_hue,last_seen_at)
+            VALUES(?,?,?,?,?,0,?,?,datetime('now'))`)
             .run(username, email, hash, salt, claims.sub, role, Math.floor(Math.random() * 360));
           const id = Number(r.lastInsertRowid);
           db.prepare('INSERT INTO wallets(user_id) VALUES(?)').run(id);
@@ -368,7 +372,7 @@ export function createApp(opts = {}) {
     notify(user.id, 'welcome', `Welcome to ${setting('app_name')}!`, 'Your welcome Neon Coins are in your wallet.');
     audit(user.id, 'auth.register', user.id, { role: user.role });
     const token = issueSession(res, user, req);
-    send(res, 201, { accessToken: token, user: publicUser(user), wallet: walletOf(user.id) });
+    send(res, 201, { accessToken: token, user: selfUser(user), wallet: walletOf(user.id) });
   });
 
   route('POST', '/api/auth/login', async (req, res, p, body) => {
@@ -381,7 +385,7 @@ export function createApp(opts = {}) {
     db.prepare("UPDATE users SET last_seen_at=datetime('now') WHERE id=?").run(user.id);
     const token = issueSession(res, user, req);
     audit(user.id, 'auth.login', user.id);
-    send(res, 200, { accessToken: token, user: publicUser(user), wallet: walletOf(user.id) });
+    send(res, 200, { accessToken: token, user: selfUser(user), wallet: walletOf(user.id) });
   });
 
   route('POST', '/api/auth/refresh', async (req, res) => {
@@ -402,7 +406,7 @@ export function createApp(opts = {}) {
     const next = randomBytes(32).toString('base64url'); // rotate on every refresh
     db.prepare("UPDATE sessions SET refresh_hash=?, last_used_at=datetime('now') WHERE id=?").run(sha(next), sessionId);
     setRefreshCookie(res, sessionId, next);
-    send(res, 200, { accessToken: accessToken(user, sessionId), user: publicUser(user), wallet: walletOf(user.id) });
+    send(res, 200, { accessToken: accessToken(user, sessionId), user: selfUser(user), wallet: walletOf(user.id) });
   });
 
   route('POST', '/api/auth/logout', async (req, res) => {
@@ -431,7 +435,7 @@ export function createApp(opts = {}) {
   route('GET', '/api/me', async (req, res) => {
     const { user } = requireAuth(req);
     const unread = db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=? AND read_at IS NULL').get(user.id).c;
-    send(res, 200, { user: { ...publicUser(user), email: user.email }, wallet: walletOf(user.id), unreadNotifications: unread });
+    send(res, 200, { user: selfUser(user), wallet: walletOf(user.id), unreadNotifications: unread });
   });
   route('PATCH', '/api/me', async (req, res, p, body) => {
     const { user } = requireAuth(req);
@@ -447,7 +451,7 @@ export function createApp(opts = {}) {
     if (typeof body.newPassword !== 'string' || body.newPassword.length < 8) bad('new password must be at least 8 characters');
     const { salt, hash } = hashPassword(body.newPassword);
     tx(db, () => {
-      db.prepare('UPDATE users SET password_hash=?,password_salt=? WHERE id=?').run(hash, salt, user.id);
+      db.prepare('UPDATE users SET password_hash=?,password_salt=?,password_set=1 WHERE id=?').run(hash, salt, user.id);
       db.prepare('UPDATE sessions SET revoked=1 WHERE user_id=?').run(user.id);
     });
     clearRefreshCookie(res);
@@ -455,6 +459,42 @@ export function createApp(opts = {}) {
     send(res, 200, { ok: true, note: 'all sessions revoked, log in again' });
   });
   route('POST', '/api/me/heartbeat', async (req, res) => { requireAuth(req); send(res, 200, { ok: true }); });
+
+  // Delete own account permanently. Password accounts confirm with their
+  // password; Google-only accounts (random unknown password) type DELETE.
+  // The sole OWNER cannot delete: the app would be left with no owner.
+  route('DELETE', '/api/me', async (req, res, p, body) => {
+    const { user } = requireAuth(req);
+    rateLimit(req, 'delete-account:' + user.id);
+    if (user.password_set !== 0) {
+      if (!verifyPassword(String(body.password || ''), user.password_salt, user.password_hash))
+        throw new HttpError(401, 'password is wrong — account not deleted');
+    } else if (String(body.confirmText || '').trim() !== 'DELETE') {
+      bad('type DELETE to confirm account deletion');
+    }
+    if (user.role === 'OWNER') {
+      const owners = db.prepare("SELECT COUNT(*) c FROM users WHERE role='OWNER' AND banned=0").get().c;
+      if (owners <= 1)
+        throw new HttpError(409, 'You are the only OWNER. Make another account OWNER first, then delete — ورنہ ایپ کا کوئی مالک نہیں رہے گا۔');
+    }
+    tx(db, () => {
+      // Rows without ON DELETE CASCADE are cleaned/anonymized first so other
+      // users' data stays intact; cascades remove sessions, wallet, ledger,
+      // inventory, quests, friends, chats, notifications and scores.
+      db.prepare('DELETE FROM purchases WHERE user_id=?').run(user.id);
+      db.prepare('DELETE FROM reports WHERE reporter_id=? OR reported_user_id=?').run(user.id, user.id);
+      db.prepare('UPDATE reports SET resolved_by=NULL WHERE resolved_by=?').run(user.id);
+      db.prepare('DELETE FROM announcements WHERE author_id=?').run(user.id);
+      db.prepare('UPDATE admin_access_requests SET reviewed_by=NULL WHERE reviewed_by=?').run(user.id);
+      db.prepare('UPDATE audit_logs SET actor_id=NULL WHERE actor_id=?').run(user.id);
+      db.prepare('DELETE FROM users WHERE id=?').run(user.id);
+      audit(null, 'auth.account_deleted', user.id, { role: user.role });
+    });
+    for (const sock of sockets.get(user.id) || []) { try { sock.destroy(); } catch {} }
+    sockets.delete(user.id);
+    clearRefreshCookie(res);
+    send(res, 200, { ok: true, deleted: true });
+  });
 
   // ---- Users & friends ----
   route('GET', '/api/users/search', async (req, res, p, body, url) => {
@@ -985,7 +1025,7 @@ export function createApp(opts = {}) {
             else if (part !== parts[i]) match = false;
           });
           if (!match) continue;
-          const body = ['POST', 'PATCH', 'PUT'].includes(req.method) ? await readBody(req) : {};
+          const body = ['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method) ? await readBody(req) : {};
           await r.handler(req, res, params, body, url);
           return;
         }

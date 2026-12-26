@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS users(
  username TEXT NOT NULL COLLATE NOCASE UNIQUE,
  email TEXT NOT NULL COLLATE NOCASE UNIQUE,
  password_hash TEXT NOT NULL, password_salt TEXT NOT NULL,
- google_sub TEXT UNIQUE,
+ google_sub TEXT UNIQUE, password_set INTEGER NOT NULL DEFAULT 1,
  role TEXT NOT NULL DEFAULT 'USER' CHECK(role IN ('OWNER','HEAD_ADMIN','ADMIN','MODERATOR','SUPPORT','USER')),
  banned INTEGER NOT NULL DEFAULT 0, ban_reason TEXT,
  bio TEXT NOT NULL DEFAULT '', avatar_hue INTEGER NOT NULL DEFAULT 265,
@@ -115,6 +115,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_admin_req_one_pending
  ON admin_access_requests(user_id) WHERE status='pending';
 INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES(1,datetime('now'));
 INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES(2,datetime('now'));
+INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES(3,datetime('now'));
 `;
 
 export function openDb(path) {
@@ -125,6 +126,12 @@ export function openDb(path) {
   if (userCols.length && !userCols.some(c => c.name === 'google_sub')) {
     db.exec('ALTER TABLE users ADD COLUMN google_sub TEXT');
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub)');
+  }
+  // Migration v3: Google-created accounts have a random unknown password;
+  // password_set=0 marks them so account deletion asks for typed DELETE
+  // confirmation instead of a password the user never chose.
+  if (userCols.length && !userCols.some(c => c.name === 'password_set')) {
+    db.exec('ALTER TABLE users ADD COLUMN password_set INTEGER NOT NULL DEFAULT 1');
   }
   db.exec(SCHEMA);
   const get = db.prepare('SELECT value FROM settings WHERE key=?');

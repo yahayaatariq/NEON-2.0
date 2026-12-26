@@ -86,23 +86,37 @@ async function render() {
 // account's real role — there is no admin code to type, by design.
 function renderAdminGate(denied = false) {
   $('#sidebar').innerHTML = ''; $('#bottomnav').innerHTML = '';
+  const who = `<b>${esc(me.username)}</b>${me.email ? ` (${esc(me.email)})` : ''} — ${esc(me.role)}`;
   $('#main').innerHTML = `<div class="authwrap"><div class="card" style="text-align:center">
     <img src="/icon.svg" width="72" alt="">
     ${denied ? `<h2>🛡️ No admin access on this account</h2>
-      <p class="muted">You are signed in as <b>${esc(me.username)}</b> (${esc(me.role)}).
+      <p class="muted">You are signed in as ${who}.<br>
       Admin rights are given by the owner from the Admin Panel — there is no admin code.</p>
+      <p>یہ اکاؤنٹ OWNER نہیں ہے۔ OWNER بننے کے لیے نیچے والا بٹن دبائیں،
+      پھر <b>Continue with Google</b> سے اپنی مالک والی Gmail چنیں۔</p>
       <div class="row" style="justify-content:center;flex-wrap:wrap">
-        <button class="btn" id="gateContinue">Continue as normal user</button>
+        <button class="btn" id="gateLogout">Log out — لاگ آؤٹ کر کے Google سے آئیں</button>
+        <button class="btn ghost" id="gateContinue">Continue as normal user</button>
         <button class="btn ghost" id="gateRequest">Request admin access</button></div>
       <p class="muted" id="gateMsg"></p>`
     : `<h2>Are you admin?</h2>
-      <p class="muted">Signed in as <b>${esc(me.username)}</b></p>
+      <p class="muted">Signed in as ${who}</p>
+      <p>اگر آپ مالک ہیں تو <b>Yes, I am an admin</b> دبائیں۔</p>
       <div class="row" style="justify-content:center;flex-wrap:wrap">
         <button class="btn ghost" id="gateNo">No, I am not admin</button>
         <button class="btn" id="gateYes">Yes, I am an admin</button></div>
+      <p style="margin-top:12px"><button class="btn ghost" id="gateLogout">Log out — دوسرے اکاؤنٹ سے آئیں</button></p>
       <p class="muted" id="gateMsg"></p>`}
     </div></div>`;
   const finish = (view) => { gateAnswered = true; go(view); };
+  const logoutBtn = $('#gateLogout');
+  if (logoutBtn) logoutBtn.onclick = async () => {
+    try { await api('/api/auth/logout', { method: 'POST', body: {} }); } catch {}
+    accessToken = null; me = null; wallet = null; unread = 0; gateAnswered = false;
+    if (ws) ws.close();
+    currentView = 'home'; history.replaceState({ view: 'home' }, '', '/');
+    render();
+  };
   const no = $('#gateNo'), yes = $('#gateYes');
   if (no) no.onclick = async () => {
     try { await api('/api/auth/admin-gate', { method: 'POST', body: { choice: 'no' } }); } catch {}
@@ -128,7 +142,6 @@ function renderAdminGate(denied = false) {
     } catch (e) { $('#gateMsg').textContent = e.message; }
   };
 }
-
 function renderAuth() {
   $('#sidebar').innerHTML = ''; $('#bottomnav').innerHTML = '';
   $('#main').innerHTML = `<div class="authwrap"><div class="card" style="text-align:center">
@@ -478,7 +491,19 @@ async function viewProfile(main) {
       <label>New password<input name="newPassword" type="password" required minlength="8"></label>
       <button class="btn ghost">Change password (logs out everywhere)</button></form>
       <div class="row" style="margin-top:16px"><button class="btn" id="logout">Log out</button>
-      <button class="btn danger" id="logoutAll">Log out of all devices</button></div></div>`;
+      <button class="btn danger" id="logoutAll">Log out of all devices</button></div></div>
+    <div class="card" style="border:1px solid #ff4d6d"><h3>⚠️ Danger zone — خطرے والا حصہ</h3>
+      <p class="muted">Delete your account forever: profile, Neon Coins, friends, chats and items are removed. This cannot be undone.<br>
+      اپنا اکاؤنٹ ہمیشہ کے لیے مٹائیں: پروفائل، Neon Coins، دوست، چیٹس اور چیزیں ختم ہو جائیں گی۔ یہ واپس نہیں ہو سکتا۔</p>
+      <button class="btn danger" id="deleteAccountBtn">🗑️ Delete account — اکاؤنٹ مٹائیں</button>
+      <form id="deleteAccountForm" style="display:none;margin-top:14px">
+        <p><b>Are you sure? کیا آپ کو یقین ہے؟</b> This is permanent — یہ ہمیشہ کے لیے ہے۔</p>
+        ${me.hasPassword === false
+          ? '<label>Type DELETE to confirm — تصدیق کے لیے DELETE لکھیں<input name="confirmText" autocomplete="off" placeholder="DELETE" required></label>'
+          : '<label>Your password — آپ کا پاس ورڈ<input name="password" type="password" autocomplete="current-password" required></label>'}
+        <div class="row"><button class="btn danger">Yes, delete forever — ہاں، ہمیشہ کے لیے مٹائیں</button>
+        <button class="btn ghost" type="button" id="deleteCancel">Cancel — رہنے دیں</button></div>
+      </form></div>`;
   $('#profileForm').onsubmit = async (e) => { e.preventDefault(); const fd = new FormData(e.target);
     const r = await api('/api/me', { method: 'PATCH', body: { bio: fd.get('bio'), avatarHue: Number(fd.get('avatarHue')) } });
     me = { ...me, ...r.user }; toast('Profile saved'); render(); };
@@ -497,6 +522,17 @@ async function viewProfile(main) {
   };
   $('#logout').onclick = () => doLogout(false);
   $('#logoutAll').onclick = () => doLogout(true);
+  $('#deleteAccountBtn').onclick = () => { $('#deleteAccountForm').style.display = 'block'; };
+  $('#deleteCancel').onclick = () => { $('#deleteAccountForm').style.display = 'none'; };
+  $('#deleteAccountForm').onsubmit = async (e) => { e.preventDefault(); const fd = new FormData(e.target);
+    try {
+      await api('/api/me', { method: 'DELETE', body: me.hasPassword === false
+        ? { confirmText: fd.get('confirmText') } : { password: fd.get('password') } });
+      accessToken = null; me = null; wallet = null; unread = 0; activeConv = null; gateAnswered = false;
+      if (ws) ws.close();
+      toast('Account deleted — اکاؤنٹ مٹ گیا');
+      go('home');
+    } catch (err) { toast(err.message); } };
 }
 
 async function viewAdmin(main) {
@@ -629,7 +665,7 @@ async function viewAdmin(main) {
   const restored = await refreshSession();
   if (restored) {
     connectWs();
-    try { const d = await api('/api/me'); unread = d.unreadNotifications; wallet = d.wallet; } catch {}
+    try { const d = await api('/api/me'); me = d.user; unread = d.unreadNotifications; wallet = d.wallet; } catch {}
     setInterval(() => { if (me) api('/api/me/heartbeat', { method: 'POST', body: {} }).catch(() => {}); }, 45000);
   }
   setTimeout(() => { $('#splash').remove(); $('#app').hidden = false; render(); }, 650);

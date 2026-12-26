@@ -49,6 +49,9 @@ test('admin gate: No opens user app, Yes is denied for USER, request + owner app
     const reg = await player.call('POST', '/api/auth/register',
       { username: 'player9', email: 'p9@example.com', password: 'password123' });
     assert.equal(reg.data.user.role, 'USER');
+    assert.equal(reg.data.user.email, 'p9@example.com'); // self view shows own email on the gate
+    const found = await owner.call('GET', '/api/users/search?q=player9');
+    assert.equal(found.data.users[0].email, undefined); // other people's emails stay private
 
     const no = await player.call('POST', '/api/auth/admin-gate', { choice: 'no' });
     assert.equal(no.status, 200); assert.equal(no.data.access, 'user'); assert.equal(no.data.redirect, 'home');
@@ -204,4 +207,81 @@ test('verifyGoogleIdToken rejects wrong audience and bad signature', () => {
   const tampered = token.slice(0, -4) + 'AAAA';
   assert.throws(() => verifyGoogleIdToken(tampered,
     { clientId: 'dummy-client-id', nonce: 'n1', jwks: { keys: [fake.jwk] } }), /signature/);
+});
+
+test('delete account: wrong password blocked, correct deletes, sessions revoked, others unaffected', async () => {
+  await withApp({ bootstrapOwner: true }, async (base) => {
+    const owner = makeClient(base), player = makeClient(base), other = makeClient(base);
+    await owner.call('POST', '/api/auth/register',
+      { username: 'boss1', email: 'boss1@example.com', password: 'supersecret1' });
+    await player.call('POST', '/api/auth/register',
+      { username: 'gone1', email: 'gone1@example.com', password: 'password123' });
+    await other.call('POST', '/api/auth/register',
+      { username: 'stay1', email: 'stay1@example.com', password: 'password123' });
+    assert.equal((await player.call('GET', '/api/me')).data.user.hasPassword, true);
+
+    const wrong = await player.call('DELETE', '/api/me', { password: 'wrongpass' });
+    assert.equal(wrong.status, 401);
+    assert.equal((await player.call('GET', '/api/me')).status, 200); // still alive
+
+    const del = await player.call('DELETE', '/api/me', { password: 'password123' });
+    assert.equal(del.status, 200); assert.equal(del.data.deleted, true);
+    assert.equal((await player.call('GET', '/api/me')).status, 401); // session revoked
+    assert.equal((await player.call('POST', '/api/auth/refresh')).status, 401);
+    assert.equal((await player.call('POST', '/api/auth/login',
+      { username: 'gone1', password: 'password123' })).status, 401);
+    // Other users unaffected:
+    assert.equal((await other.call('GET', '/api/me')).status, 200);
+    const found = await owner.call('GET', '/api/users/search?q=gone1');
+    assert.equal(found.data.users.length, 0);
+    // Username/email are free again after deletion:
+    const again = makeClient(base);
+    assert.equal((await again.call('POST', '/api/auth/register',
+      { username: 'gone1', email: 'gone1@example.com', password: 'password123' })).status, 201);
+  });
+});
+
+test('delete account: sole OWNER is blocked, allowed once another OWNER exists', async () => {
+  await withApp({ bootstrapOwner: true }, async (base) => {
+    const owner = makeClient(base), second = makeClient(base);
+    await owner.call('POST', '/api/auth/register',
+      { username: 'onlyboss', email: 'onlyboss@example.com', password: 'supersecret1' });
+    const blocked = await owner.call('DELETE', '/api/me', { password: 'supersecret1' });
+    assert.equal(blocked.status, 409);
+    assert.match(blocked.data.error, /only OWNER/);
+    assert.equal((await owner.call('GET', '/api/me')).status, 200);
+
+    const reg = await second.call('POST', '/api/auth/register',
+      { username: 'boss2', email: 'boss2@example.com', password: 'password123' });
+    const promote = await owner.call('PATCH', `/api/admin/users/${reg.data.user.id}/role`, { role: 'OWNER' });
+    assert.equal(promote.status, 200);
+    const del = await owner.call('DELETE', '/api/me', { password: 'supersecret1' });
+    assert.equal(del.status, 200);
+    assert.equal((await second.call('GET', '/api/me')).data.user.role, 'OWNER');
+  });
+});
+
+test('delete account: Google-only account confirms by typing DELETE', async () => {
+  const nonceRef = { value: '' };
+  const fake = fakeGoogle({ email: 'guser@example.com', nonceRef });
+  await withApp({
+    google: { clientId: 'dummy-client-id', clientSecret: 'dummy-secret',
+      redirectUri: 'http://127.0.0.1/api/auth/google/callback' },
+    googleFetch: fake.fetchMock, ownerEmails: 'boss@example.com',
+  }, async (base) => {
+    const c = makeClient(base);
+    const start = await c.call('GET', '/api/auth/google/start');
+    const loc = new URL(start.headers.get('location'));
+    nonceRef.value = loc.searchParams.get('nonce');
+    await c.call('GET', `/api/auth/google/callback?code=authcode&state=${loc.searchParams.get('state')}`);
+    await c.call('POST', '/api/auth/refresh');
+    const me = await c.call('GET', '/api/me');
+    assert.equal(me.data.user.hasPassword, false);
+    assert.equal(me.data.user.googleLinked, true);
+    assert.equal((await c.call('DELETE', '/api/me', { confirmText: 'delete please' })).status, 400);
+    assert.equal((await c.call('GET', '/api/me')).status, 200);
+    const del = await c.call('DELETE', '/api/me', { confirmText: 'DELETE' });
+    assert.equal(del.status, 200); assert.equal(del.data.deleted, true);
+    assert.equal((await c.call('GET', '/api/me')).status, 401);
+  });
 });
