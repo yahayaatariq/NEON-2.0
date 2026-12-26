@@ -1,4 +1,4 @@
-# NeonSquad 2.0 backend — zero npm dependencies, Node 24 built-in SQLite.
+# Nido backend — zero npm dependencies, Node 24 built-in SQLite.
 FROM node:24-alpine
 
 ENV NODE_ENV=production \

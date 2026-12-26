@@ -1,4 +1,4 @@
-// NeonSquad 2.0 app shell. Access token lives in memory only (never localStorage);
+// Nido app shell. Access token lives in memory only (never localStorage);
 // the refresh token is an HttpOnly cookie rotated by the server on every refresh.
 'use strict';
 const $ = (s, el=document) => el.querySelector(s);
@@ -41,7 +41,7 @@ function connectWs() {
 }
 const avatar = (u, size) => `<div class="avatar" ${size?`style="width:${size}px;height:${size}px;flex-basis:${size}px"`:''}
   style="background:linear-gradient(135deg,hsl(${u.avatarHue||265} 85% 55%),hsl(${(u.avatarHue||265)+70} 90% 50%))">${esc((u.username||'?')[0].toUpperCase())}<span class="dot ${u.online?'on':''}"></span></div>`;
-const coins = () => `<span class="coins">${wallet?.balance ?? 0} NC</span>`;
+const coins = () => `<span class="coins">${wallet?.balance ?? 0} Nido Coins</span>`;
 const isStaff = () => me && me.role !== 'USER';
 
 const VIEWS = [
@@ -53,7 +53,7 @@ function renderNav() {
   const html = items.map(([v, icon, label]) =>
     `<button class="navbtn ${currentView===v?'active':''}" data-view="${v}"><span>${icon}</span>${label}
      ${v==='notifications'&&unread?`<span class="badge">${unread}</span>`:''}</button>`).join('');
-  $('#sidebar').innerHTML = `<div class="logo"><img src="/icon.svg" alt="">NEON<span>SQUAD</span></div>${html}
+  $('#sidebar').innerHTML = `<div class="logo"><img src="/icon.svg" alt="">NIDO</div>${html}
     <div style="margin-top:auto" class="card"><div class="row">${avatar(me)}<div><b>${esc(me.username)}</b><div class="muted">${esc(me.role)}</div></div></div>
     <div style="margin-top:8px">${coins()}</div></div>`;
   $('#bottomnav').innerHTML = items.slice(0, 8).map(([v, icon, label]) =>
@@ -145,8 +145,8 @@ function renderAdminGate(denied = false) {
 function renderAuth() {
   $('#sidebar').innerHTML = ''; $('#bottomnav').innerHTML = '';
   $('#main').innerHTML = `<div class="authwrap"><div class="card" style="text-align:center">
-    <img src="/icon.svg" width="84" alt=""><h2>NEON<span style="color:#a855f7">SQUAD</span> 2.0</h2>
-    <p class="muted">The gaming social app. Friends, chat, quests, Neon Coins and mini-games.</p></div>
+    <img src="/icon.svg" width="84" alt=""><h2>NIDO</h2>
+    <p class="muted">The gaming social app. Friends, chat, quests, Nido Coins and mini-games.</p></div>
     <div class="card"><div class="row"><button class="btn" id="tabLogin">Log in</button>
     <button class="btn ghost" id="tabRegister">Create account</button></div>
     <form id="authForm" style="margin-top:14px">
@@ -193,20 +193,20 @@ async function viewHome(main) {
   const [w, q, board] = await Promise.all([api('/api/wallet'), api('/api/quests'), api('/api/games/leaderboard')]);
   wallet = w.wallet; renderNav();
   main.innerHTML = `<h2>Hey ${esc(me.username)} 👋</h2>
-    <div class="grid"><div class="card"><div class="muted">Neon Coins wallet</div>${coins()}
+    <div class="grid"><div class="card"><div class="muted">Nido Coins wallet</div>${coins()}
       <p class="muted">Lifetime earned: ${wallet.lifetime_earned} · Spent: ${wallet.total_spent}<br>
       Ledger verified: ${w.ledgerVerified ? '✅' : '⚠️'}</p>
       <button class="btn" id="daily">Claim daily reward</button></div>
     <div class="card"><h3>🎯 Active quests</h3>${q.quests.slice(0,3).map(x =>
-      `<p>${esc(x.title)} — ${x.progress}/${x.target} · ${x.reward} NC ${x.claimed?'✅':''}</p>`).join('') || '<p class="muted">No quests yet.</p>'}
+      `<p>${esc(x.title)} — ${x.progress}/${x.target} · ${x.reward} Nido Coins ${x.claimed?'✅':''}</p>`).join('') || '<p class="muted">No quests yet.</p>'}
       <button class="btn ghost" data-go="quests">All quests</button></div>
     <div class="card"><h3>🏆 Arcade leaderboard</h3>${board.leaderboard.slice(0,5).map((r,i) =>
-      `<p>${i+1}. ${esc(r.username)} — ${r.earned} NC (${r.plays} plays)</p>`).join('') || '<p class="muted">Play a mini-game to get on the board.</p>'}
+      `<p>${i+1}. ${esc(r.username)} — ${r.earned} Nido Coins (${r.plays} plays)</p>`).join('') || '<p class="muted">Play a mini-game to get on the board.</p>'}
       <button class="btn ghost" data-go="games">Play games</button></div></div>
     <div class="card"><h3>Recent transactions</h3>${txTable(w.transactions.slice(0,8))}</div>`;
   $('#daily').onclick = async () => {
     const d = await api('/api/wallet/daily-claim', { method: 'POST', body: { idempotencyKey: 'daily-ui-' + new Date().toISOString().slice(0,10) + '-' + me.id } });
-    toast(d.duplicate ? 'Daily reward already claimed today' : `+${d.amount} Neon Coins!`); render();
+    toast(d.duplicate ? 'Daily reward already claimed today' : `+${d.amount} Nido Coins!`); render();
   };
   main.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
 }
@@ -220,28 +220,28 @@ async function viewQuests(main) {
   main.innerHTML = `<h2>🎯 Quests</h2><div class="grid">${quests.map(q => `<div class="card">
     <div class="muted">${esc(q.category)}</div><h3>${esc(q.title)}</h3><p>${esc(q.description)}</p>
     <div class="progress"><i style="width:${Math.min(100, q.progress/q.target*100)}%"></i></div>
-    <p class="muted">${q.progress}/${q.target} · Reward ${q.reward} NC</p>
+    <p class="muted">${q.progress}/${q.target} · Reward ${q.reward} Nido Coins</p>
     ${q.claimed ? '<button class="btn ghost" disabled>Claimed ✅</button>'
-      : q.progress >= q.target ? `<button class="btn" data-claim="${q.id}">Claim ${q.reward} NC</button>`
+      : q.progress >= q.target ? `<button class="btn" data-claim="${q.id}">Claim ${q.reward} Nido Coins</button>`
       : `<button class="btn ghost" data-progress="${q.id}">Log progress +1</button>`}</div>`).join('')}</div>`;
   main.querySelectorAll('[data-progress]').forEach(b => b.onclick = async () => {
     await api(`/api/quests/${b.dataset.progress}/progress`, { method: 'POST', body: { amount: 1 } }); render(); });
   main.querySelectorAll('[data-claim]').forEach(b => b.onclick = async () => {
     const d = await api(`/api/quests/${b.dataset.claim}/claim`, { method: 'POST', body: {} });
-    toast(d.duplicate ? 'Already claimed' : `+${d.amount} Neon Coins!`); render(); });
+    toast(d.duplicate ? 'Already claimed' : `+${d.amount} Nido Coins!`); render(); });
 }
 
 async function viewStore(main) {
   const d = await api('/api/store'); wallet = d.wallet; renderNav();
   const owned = new Map(d.inventory.map(i => [i.product_id, i]));
-  main.innerHTML = `<h2>🛍️ Neon Store</h2><div class="card">Balance: ${coins()}</div>
+  main.innerHTML = `<h2>🛍️ Nido Store</h2><div class="card">Balance: ${coins()}</div>
     <div class="grid">${d.products.map(p => { const inv = owned.get(p.id); return `<div class="card">
       <div class="muted">${esc(p.category)} · <span class="rarity-${esc(p.rarity)}">${esc(p.rarity)}</span></div>
-      <h3>${esc(p.name)}</h3><p>${esc(p.description)}</p><p><b>${p.price} NC</b></p>
+      <h3>${esc(p.name)}</h3><p>${esc(p.description)}</p><p><b>${p.price} Nido Coins</b></p>
       ${inv ? `<button class="btn ${inv.equipped?'ghost':''}" data-equip="${p.id}" data-on="${inv.equipped}">${inv.equipped?'Unequip':'Equip'}</button>`
             : `<button class="btn" data-buy="${p.id}">Buy</button>`}</div>`; }).join('')}</div>
     <div class="card"><h3>Purchase history</h3>${d.purchases.length
-      ? `<table>${d.purchases.map(p => `<tr><td>${esc(p.created_at)}</td><td>Product #${p.product_id}</td><td>-${p.price} NC</td></tr>`).join('')}</table>`
+      ? `<table>${d.purchases.map(p => `<tr><td>${esc(p.created_at)}</td><td>Product #${p.product_id}</td><td>-${p.price} Nido Coins</td></tr>`).join('')}</table>`
       : '<p class="muted">Nothing purchased yet.</p>'}</div>`;
   main.querySelectorAll('[data-buy]').forEach(b => b.onclick = async () => {
     try { await api('/api/store/purchase', { method: 'POST',
@@ -335,13 +335,13 @@ async function viewChat(main) {
 async function submitScore(game, score) {
   try {
     const d = await api('/api/games/score', { method: 'POST', body: { game, score } });
-    toast(`Score ${Math.floor(score)} — +${d.reward} Neon Coins 🎉`);
+    toast(`Score ${Math.floor(score)} — +${d.reward} Nido Coins 🎉`);
     const w = await api('/api/wallet'); wallet = w.wallet; renderNav();
     return d;
   } catch (e) { toast(e.message); }
 }
 async function viewGames(main) {
-  main.innerHTML = `<h2>🎮 Mini-Games</h2><p class="muted">Rewards are capped server-side (max 300 NC/day from games) with cooldowns.</p>
+  main.innerHTML = `<h2>🎮 Mini-Games</h2><p class="muted">Rewards are capped server-side (max 300 Nido Coins/day from games) with cooldowns.</p>
   <div class="grid">
     <div class="card"><h3>👆 Clicker</h3><p class="muted">Click as fast as you can for 10 seconds.</p>
       <button class="btn bigbtn" id="clickerBtn">START</button><p id="clickerInfo"></p></div>
@@ -355,9 +355,9 @@ async function viewGames(main) {
       ${['Mojang','Valve','Nintendo','Epic'].map(a => `<button class="btn ghost" data-trivia="${a}" style="margin:3px">${a}</button>`).join('')}<p id="triviaInfo"></p></div>
     <div class="card"><h3>🎡 Daily Spin</h3><div class="spinwheel" id="wheel">🎡</div>
       <button class="btn" id="spinBtn" style="width:100%">Spin (once a day)</button><p id="spinInfo"></p></div>
-    <div class="card"><h3>✊ Rock Paper Scissors</h3><p class="muted">Best of 5 vs the Neon Bot.</p>
+    <div class="card"><h3>✊ Rock Paper Scissors</h3><p class="muted">Best of 5 vs the Nido Bot.</p>
       ${['✊','✋','✌️'].map((e,i) => `<button class="btn ghost bigbtn" style="width:auto;font-size:30px" data-rps="${i}">${e}</button>`).join(' ')}<p id="rpsInfo"></p></div>
-    <div class="card"><h3>🕹️ Neon Arcade</h3><p class="muted">Dodge for 15s: move with ← → or tap sides.</p>
+    <div class="card"><h3>🕹️ Nido Arcade</h3><p class="muted">Dodge for 15s: move with ← → or tap sides.</p>
       <canvas id="arcade" width="260" height="180" style="background:#150b31;border-radius:14px;width:100%"></canvas>
       <button class="btn" id="arcadeStart">Start</button><p id="arcadeInfo"></p></div>
   </div>`;
@@ -420,7 +420,7 @@ async function viewGames(main) {
   $('#spinBtn').onclick = async () => {
     $('#wheel').style.transform = `rotate(${720 + Math.random() * 360}deg)`;
     const d = await api('/api/games/spin', { method: 'POST', body: {} });
-    $('#spinInfo').textContent = d.duplicate ? `Already spun today (won ${d.prize} NC)` : `🎉 You won ${d.prize} NC!`;
+    $('#spinInfo').textContent = d.duplicate ? `Already spun today (won ${d.prize} Nido Coins)` : `🎉 You won ${d.prize} Nido Coins!`;
     const w = await api('/api/wallet'); wallet = w.wallet; renderNav();
   };
   // RPS best of 5
@@ -493,8 +493,8 @@ async function viewProfile(main) {
       <div class="row" style="margin-top:16px"><button class="btn" id="logout">Log out</button>
       <button class="btn danger" id="logoutAll">Log out of all devices</button></div></div>
     <div class="card" style="border:1px solid #ff4d6d"><h3>⚠️ Danger zone — خطرے والا حصہ</h3>
-      <p class="muted">Delete your account forever: profile, Neon Coins, friends, chats and items are removed. This cannot be undone.<br>
-      اپنا اکاؤنٹ ہمیشہ کے لیے مٹائیں: پروفائل، Neon Coins، دوست، چیٹس اور چیزیں ختم ہو جائیں گی۔ یہ واپس نہیں ہو سکتا۔</p>
+      <p class="muted">Delete your account forever: profile, Nido Coins, friends, chats and items are removed. This cannot be undone.<br>
+      اپنا اکاؤنٹ ہمیشہ کے لیے مٹائیں: پروفائل، Nido Coins، دوست، چیٹس اور چیزیں ختم ہو جائیں گی۔ یہ واپس نہیں ہو سکتا۔</p>
       <button class="btn danger" id="deleteAccountBtn">🗑️ Delete account — اکاؤنٹ مٹائیں</button>
       <form id="deleteAccountForm" style="display:none;margin-top:14px">
         <p><b>Are you sure? کیا آپ کو یقین ہے؟</b> This is permanent — یہ ہمیشہ کے لیے ہے۔</p>
@@ -542,7 +542,7 @@ async function viewAdmin(main) {
     api('/api/admin/products'), api('/api/admin/reports').catch(() => ({ reports: [] })),
     api('/api/admin/audit').catch(() => ({ logs: [] })),
     api('/api/admin/access-requests').catch(() => ({ requests: [] }))]);
-  main.innerHTML = `<h2>🛡️ Admin Panel <span class="muted">(${esc(me.role)})</span></h2>
+  main.innerHTML = `<h2>🛡️ Nido Admin Panel <span class="muted">(${esc(me.role)})</span></h2>
     <div class="grid">
       ${[['👥 Users', ov.users], ['🚫 Banned', ov.banned], ['💬 Messages', ov.messages],
          ['🤝 Friendships', ov.friendships], ['🪙 Coins in circulation', ov.coinsInCirculation],
@@ -550,7 +550,7 @@ async function viewAdmin(main) {
         .map(([k, v]) => `<div class="card"><div class="muted">${k}</div><div class="coins">${v}</div></div>`).join('')}
     </div>
     <div class="card"><h3>Coin ledger by type</h3><table>${ov.ledgerByKind.map(r =>
-      `<tr><td>${esc(r.kind)}</td><td>${r.n} tx</td><td>${r.total} NC</td></tr>`).join('')}</table></div>
+      `<tr><td>${esc(r.kind)}</td><td>${r.n} tx</td><td>${r.total} Nido Coins</td></tr>`).join('')}</table></div>
     <div class="card"><h3>👥 User management</h3>
       <div class="row"><input id="adminSearch" placeholder="Search username/email" style="flex:1">
       <button class="btn" id="adminSearchBtn">Search</button></div>
@@ -558,7 +558,7 @@ async function viewAdmin(main) {
       ${users.users.map(u => `<tr><td><b>${esc(u.username)}</b><br><span class="muted">${esc(u.email)}</span></td>
         <td><select data-role="${u.id}" style="width:auto;margin:0">${['OWNER','HEAD_ADMIN','ADMIN','MODERATOR','SUPPORT','USER']
           .map(r => `<option ${r===u.role?'selected':''}>${r}</option>`).join('')}</select></td>
-        <td>${u.balance} NC</td><td>${u.banned ? '🚫 Banned' : '✅ Active'}</td>
+        <td>${u.balance} Nido Coins</td><td>${u.banned ? '🚫 Banned' : '✅ Active'}</td>
         <td><div class="row"><button class="btn small" data-give="${u.id}">Give coins</button>
         ${u.banned ? `<button class="btn small ghost" data-unban="${u.id}">Unban</button>`
                    : `<button class="btn small danger" data-ban="${u.id}">Ban</button>`}</div></td></tr>`).join('')}
@@ -578,18 +578,18 @@ async function viewAdmin(main) {
       <button class="btn">Send to everyone</button></form></div>
     <div class="card"><h3>🎯 Quest editor</h3>
       <table>${quests.quests.map(q => `<tr><td>${esc(q.title)}</td><td>${esc(q.category)}</td>
-        <td>${q.target} → ${q.reward} NC</td><td>${q.active?'✅':'⏸️'}</td>
+        <td>${q.target} → ${q.reward} Nido Coins</td><td>${q.active?'✅':'⏸️'}</td>
         <td><div class="row"><button class="btn small ghost" data-questtoggle="${q.id}" data-on="${q.active}">${q.active?'Disable':'Enable'}</button>
         <button class="btn small danger" data-questdel="${q.id}">Delete</button></div></td></tr>`).join('')}</table>
       <form id="questForm"><div class="row"><input name="title" placeholder="Quest title" required style="flex:2">
       <input name="category" placeholder="daily" style="flex:1"><input name="target" type="number" placeholder="Target" required style="flex:1">
-      <input name="reward" type="number" placeholder="Reward NC" required style="flex:1">
+      <input name="reward" type="number" placeholder="Reward (Nido Coins)" required style="flex:1">
       <button class="btn">Create quest</button></div></form></div>
     <div class="card"><h3>🛍️ Store products</h3>
-      <table>${products.products.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${p.price} NC</td>
+      <table>${products.products.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${p.price} Nido Coins</td>
         <td>${p.active?'✅':'⏸️'}</td><td><button class="btn small ghost" data-prodtoggle="${p.id}" data-on="${p.active}">${p.active?'Disable':'Enable'}</button></td></tr>`).join('')}</table>
       <form id="productForm"><div class="row"><input name="name" placeholder="Product name" required style="flex:2">
-      <input name="category" placeholder="badge" style="flex:1"><input name="price" type="number" placeholder="Price NC" required style="flex:1">
+      <input name="category" placeholder="badge" style="flex:1"><input name="price" type="number" placeholder="Price (Nido Coins)" required style="flex:1">
       <button class="btn">Create product</button></div></form></div>
     <div class="card"><h3>🚩 Reports</h3>${reports.reports.length ? `<table>${reports.reports.map(r =>
       `<tr><td>${esc(r.reporter)} → ${esc(r.reported || '?')}</td><td>${esc(r.reason)}</td><td>${esc(r.status)}</td>
@@ -601,8 +601,8 @@ async function viewAdmin(main) {
       : '<p class="muted">Admins only.</p>'}</div>
     <div class="card"><h3>⚙️ App settings</h3><form id="settingsForm">
       <label>App name<input name="app_name"></label>
-      <label>Welcome bonus (NC)<input name="welcome_bonus" type="number"></label>
-      <label>Daily reward (NC)<input name="daily_reward" type="number"></label>
+      <label>Welcome bonus <input name="welcome_bonus" type="number"></label>
+      <label>Daily reward <input name="daily_reward" type="number"></label>
       <button class="btn">Save settings</button><p class="muted">Head Admin+ only; server enforces this.</p></form></div>`;
   const act = async (fn) => { try { await fn(); render(); } catch (e) { toast(e.message); } };
   $('#adminSearchBtn').onclick = async () => {
@@ -618,7 +618,7 @@ async function viewAdmin(main) {
   main.querySelectorAll('[data-unban]').forEach(b => b.onclick = () =>
     act(() => api(`/api/admin/users/${b.dataset.unban}/unban`, { method: 'POST', body: {} })));
   const giveCoins = (body) => {
-    const amount = Number(prompt('How many Neon Coins? (negative to deduct)'));
+    const amount = Number(prompt('How many Nido Coins? (negative to deduct)'));
     if (!amount) return;
     act(() => api('/api/admin/coins/give', { method: 'POST',
       body: { ...body, amount, reason: prompt('Reason / giveaway name?') || 'Admin giveaway',

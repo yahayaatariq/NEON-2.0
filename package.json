@@ -1,6 +1,6 @@
 {
   "dependencies": {},
-  "description": "NeonSquad 2.0 \u2014 cross-platform gaming social app (shared web core, Capacitor + Tauri shells)",
+  "description": "Nido \u2014 cross-platform gaming social app (shared web core, Capacitor + Tauri shells)",
   "devDependencies": {
     "@capacitor/android": "^6.0.0",
     "@capacitor/cli": "^6.0.0",

@@ -1,7 +1,7 @@
-# 🎮 NeonSquad 2.0 — Enter the Neon World
+# 🎮 Nido — Enter the Nido World
 
 A premium dark neon-purple / electric-blue **gaming social application** (Discord-style):
-friends, real-time private chat, quests, a Neon Coins economy with an immutable ledger,
+friends, real-time private chat, quests, a Nido Coins economy with an immutable ledger,
 a cosmetic store + inventory, 8 mini-games, notifications, and a full staff Admin Panel.
 
 It is built as **one shared app core** with native shells per platform:
@@ -26,7 +26,7 @@ wired to the real backend. There are no mock transactions and no hardcoded admin
 
 ## مکمل خلاصہ — اردو میں (Yahyaa کے لیے)
 
-یہ NeonSquad 2.0 ہے: ایک گیمنگ سوشل ایپ، ویب سائٹ نہیں۔ اس کا مقصد ہے کہ یہ
+یہ Nido ہے: ایک گیمنگ سوشل ایپ، ویب سائٹ نہیں۔ اس کا مقصد ہے کہ یہ
 Android (Play Store)، iPhone/iPad (App Store)، Windows (Microsoft Store) اور
 macOS پر ڈاؤن لوڈ ہو سکے۔ اس وقت مکمل سورس کوڈ، بیک اینڈ اور ڈیٹا بیس تیار ہیں
 اور **16 میں سے 16 ٹیسٹ پاس** ہیں۔ اسٹور والی حتمی فائلیں ابھی نہیں بنیں، کیونکہ
@@ -50,11 +50,11 @@ macOS پر ڈاؤن لوڈ ہو سکے۔ اس وقت مکمل سورس کوڈ، 
   (مراحل نیچے ”Google sign-in setup“ میں ہیں)؛ خفیہ معلومات صرف ہوسٹ کی سیٹنگ میں
   ڈالیں، کوڈ یا چیٹ میں نہیں۔
 - **ایڈمن پینل (`/admin`):** OWNER، HEAD_ADMIN، ADMIN، MODERATOR اور SUPPORT کردار؛
-  صارفین کی تلاش، کردار بدلنا، بین/ان بین، Neon Coins دینا، کوئسٹ بنانا، اسٹور
+  صارفین کی تلاش، کردار بدلنا، بین/ان بین، Nido Coins دینا، کوئسٹ بنانا، اسٹور
   چلانا، رپورٹس، اعلانات، چیٹ نگرانی اور سرگرمی کا ریکارڈ۔ ہر ایڈمن عمل سرور پر چیک ہوتا ہے۔
-- **Neon Coins:** اصل ڈیٹا بیس والا بٹوہ، خوش آمدید بونس، روزانہ انعام، مکمل لین دین
+- **Nido Coins:** اصل ڈیٹا بیس والا بٹوہ، خوش آمدید بونس، روزانہ انعام، مکمل لین دین
   کی تاریخ، اور ڈپلیکیٹ انعام کی روک تھام۔
-- **کوئسٹ، Neon Store اور انوینٹری:** کوئسٹ مکمل کر کے انعام، کاسمیٹک چیزیں خریدنا،
+- **کوئسٹ، Nido Store اور انوینٹری:** کوئسٹ مکمل کر کے انعام، کاسمیٹک چیزیں خریدنا،
   پہننا/اتارنا اور خریداری کی تاریخ۔
 - **دوست اور چیٹ:** دوست تلاش کرنا، درخواستیں، آن لائن حیثیت، نجی ریئل ٹائم چیٹ،
   اَن ریڈ گنتی، ریڈ رسیدیں، بلاک اور رپورٹ۔
@@ -140,13 +140,13 @@ migrate SQLite → Postgres/Supabase using `docs/schema.sql` as the starting sch
   coin giveaways/adjustments to one user or everyone (through the ledger, idempotent),
   quest editor, store product management, reports resolve/dismiss, announcements to all users,
   chat moderation (recent messages + delete), audit/activity log, app settings.
-- **Neon Coins (NC)** — real DB wallets; **immutable ledger** (`coin_ledger`) with unique refs +
+- **Nido Coins ** — real DB wallets; **immutable ledger** (`coin_ledger`) with unique refs +
   idempotency keys; atomic transactions; balance can be verified against the ledger sum
   (exposed in the wallet API/UI); welcome bonus, daily reward, quest/game/spin/admin rewards,
   store spending, full transaction history, lifetime earned / total spent.
 - **Quests** — daily/weekly/social/gaming/community categories, progress tracking capped at
   target, expiry support, claim once only (duplicate claims return `duplicate: true`, pay 0).
-- **Neon Store & inventory** — seeded frames/backgrounds/name colors/badges/banners/chat effects;
+- **Nido Store & inventory** — seeded frames/backgrounds/name colors/badges/banners/chat effects;
   atomic purchase (insufficient funds changes nothing), equip/unequip (one equipped per category),
   purchase history.
 - **Friends & profiles** — user search, requests accept/reject, remove, online status via
@@ -156,8 +156,8 @@ migrate SQLite → Postgres/Supabase using `docs/schema.sql` as the starting sch
   unread counters, read receipts (✓ / ✓✓), emoji, HTTPS image attachments, block/report,
   server-side membership checks on every conversation/message.
 - **Mini-games** — Clicker, Reaction, Memory Match, Number Guessing, Trivia, Daily Spin
-  (server-decided prize, once/day), Rock-Paper-Scissors, Neon Arcade dodge. Scores are
-  range-validated server-side, rewards capped (≤50 NC/game, ≤300 NC/day), 5-second cooldowns,
+  (server-decided prize, once/day), Rock-Paper-Scissors, Nido Arcade dodge. Scores are
+  range-validated server-side, rewards capped (≤50 Nido Coins/game, ≤300 Nido Coins/day), 5-second cooldowns,
   all rewards paid through the ledger; leaderboard included.
 - **Notifications** — DB-backed for friend requests/accepts, messages, coin rewards, quest
   completion, purchases, announcements, role changes; unread badge, mark read / read all,
@@ -180,7 +180,7 @@ until they are set, the Google button explains it is not configured yet
 login keeps working.
 
 1. **console.cloud.google.com** → create/select a project.
-2. **APIs & Services → OAuth consent screen** → External, app name "NeonSquad 2.0",
+2. **APIs & Services → OAuth consent screen** → External, app name "Nido",
    support email, save. In "Testing" mode add your Gmail under **Test users**
    (or publish the consent screen).
 3. **APIs & Services → Credentials → Create credentials → OAuth client ID** →
@@ -267,9 +267,9 @@ Nothing can be published under someone else's identity — these accounts must b
 - **Microsoft Store:** Partner Center developer account (one-time fee), reserve the app name,
   submit MSI/MSIX package, listing assets, age ratings, privacy policy URL.
 - **All stores:** a public privacy policy + support email, app icon set in each store's sizes
-  (source: `public/icon.svg`), screenshots from real builds, and — because NeonSquad has
+  (source: `public/icon.svg`), screenshots from real builds, and — because Nido has
   user-generated content and virtual currency — clear moderation/reporting (included) and
-  terms for Neon Coins (virtual, no cash value, unless you later add real-money purchases,
+  terms for Nido Coins (virtual, no cash value, unless you later add real-money purchases,
   which would require each store's in-app-purchase system and extra review).
 
 Fees and review rules change over time — check each console for current amounts/requirements.

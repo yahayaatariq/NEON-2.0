@@ -1,4 +1,4 @@
--- NeonSquad 2.0 database schema / migrations v1-v2 (SQLite)
+-- Nido database schema / migrations v1-v2 (SQLite)
 -- v2: users.google_sub (Google sign-in), admin_access_requests (Are-you-admin gate)
 
 PRAGMA journal_mode=WAL;

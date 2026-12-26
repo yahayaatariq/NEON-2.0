@@ -139,7 +139,7 @@ export function openDb(path) {
     db.prepare('INSERT INTO settings(key,value) VALUES(?,?)')
       .run('jwt_secret', process.env.NEONSQUAD_JWT_SECRET || randomBytes(32).toString('hex'));
   }
-  for (const [k, v] of [['app_name', 'NeonSquad 2.0'], ['welcome_bonus', '250'], ['daily_reward', '100'], ['maintenance', '0']]) {
+  for (const [k, v] of [['app_name', 'Nido'], ['welcome_bonus', '250'], ['daily_reward', '100'], ['maintenance', '0']]) {
     db.prepare('INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)').run(k, v);
   }
   seed(db);
@@ -156,7 +156,7 @@ function seed(db) {
   }
   if (db.prepare('SELECT COUNT(*) c FROM products').get().c === 0) {
     const p = db.prepare('INSERT INTO products(name,description,category,price,rarity,css) VALUES(?,?,?,?,?,?)');
-    p.run('Neon Pulse Frame', 'Animated purple profile frame', 'frame', 300, 'rare', 'frame-pulse');
+    p.run('Nido Pulse Frame', 'Animated purple profile frame', 'frame', 300, 'rare', 'frame-pulse');
     p.run('Electric Grid Background', 'Blue grid profile background', 'background', 450, 'rare', 'bg-grid');
     p.run('Voltage Name', 'Electric-blue username color', 'username_color', 200, 'common', 'name-voltage');
     p.run('Squad Founder Badge', 'Exclusive founder badge', 'badge', 1000, 'legendary', 'badge-founder');

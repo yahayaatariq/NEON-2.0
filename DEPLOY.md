@@ -1,7 +1,7 @@
-# 🚀 NeonSquad 2.0 — Put the backend online (simple guide)
+# 🚀 Nido — Put the backend online (simple guide)
 
 The app needs its backend running on the internet with HTTPS, so phones and
-computers can log in, chat, and keep their Neon Coins. Everything is prepared:
+computers can log in, chat, and keep their Nido Coins. Everything is prepared:
 `Dockerfile`, `render.yaml`, and `fly.toml` are in this folder. **You only need
 to pick a host, create your account there, and paste a few settings.** Nobody
 can do that part for you, because the account (and any payment) must be yours.
@@ -14,7 +14,7 @@ On whichever host you pick, set this environment variable:
 NEONSQUAD_OWNER_EMAILS=yahyaatariq2030@gmail.com
 ```
 
-Then sign in to NeonSquad with **Continue with Google** using that Gmail.
+Then sign in to Nido with **Continue with Google** using that Gmail.
 Because Google verifies the email, the server makes that account `OWNER`
 automatically. As OWNER you can open the Admin Panel and promote other users
 to ADMIN / MODERATOR / etc., give coins, ban users, and approve admin-access
@@ -36,7 +36,7 @@ A custom domain is **optional** — every host above gives you an HTTPS address
 like `https://neonsquad.onrender.com`, which is enough to launch and test.
 Add your own domain later if you want.
 
-⚠️ **Important:** keep the backend at **1 instance/server**. NeonSquad uses a
+⚠️ **Important:** keep the backend at **1 instance/server**. Nido uses a
 SQLite database file on a persistent disk; running two copies at once would
 split the data. One small instance is plenty to start.
 
@@ -74,7 +74,7 @@ fly open /api/health
 
 1. Go to **console.cloud.google.com** → create/select a project.
 2. **APIs & Services → OAuth consent screen**: choose External, app name
-   "NeonSquad 2.0", your support email, save. (While the app is in "Testing"
+   "Nido", your support email, save. (While the app is in "Testing"
    mode, add your Gmail under **Test users**, or publish the consent screen.)
 3. **APIs & Services → Credentials → Create credentials → OAuth client ID** →
    Application type **Web application**.

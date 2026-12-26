@@ -1,7 +1,7 @@
 [package]
 name = "neonsquad"
 version = "2.0.0"
-description = "NeonSquad 2.0 desktop app (Windows/macOS shell around the shared app core)"
+description = "Nido desktop app (Windows/macOS shell around the shared app core)"
 edition = "2021"
 
 [build-dependencies]

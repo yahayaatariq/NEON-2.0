@@ -1,4 +1,4 @@
-// NeonSquad 2.0 backend — zero-dependency Node (http + node:sqlite + hand-rolled RFC6455 WebSocket).
+// Nido backend — zero-dependency Node (http + node:sqlite + hand-rolled RFC6455 WebSocket).
 import { createServer } from 'node:http';
 import { createHash, createHmac, createPublicKey, randomBytes, randomUUID, scryptSync, timingSafeEqual, verify as cryptoVerify } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -109,7 +109,7 @@ export function createApp(opts = {}) {
     for (const s of sockets.get(userId) || []) { try { s.write(wsFrame(JSON.stringify(obj))); } catch {} }
   }
 
-  // ---- Neon Coins: immutable ledger, atomic, idempotent ----
+  // ---- Nido Coins: immutable ledger, atomic, idempotent ----
   function applyCoinsTx(userId, amount, kind, ref, idempotencyKey = null, meta = null) {
     if (!Number.isInteger(amount) || amount === 0) bad('amount must be a non-zero integer');
     if (idempotencyKey) {
@@ -124,7 +124,7 @@ export function createApp(opts = {}) {
     db.prepare('INSERT OR IGNORE INTO wallets(user_id) VALUES(?)').run(userId);
     const w = db.prepare('SELECT * FROM wallets WHERE user_id=?').get(userId);
     const balance = w.balance + amount;
-    if (balance < 0) throw new HttpError(402, 'insufficient Neon Coins');
+    if (balance < 0) throw new HttpError(402, 'insufficient Nido Coins');
     db.prepare(`UPDATE wallets SET balance=?, lifetime_earned=lifetime_earned+?, total_spent=total_spent+? WHERE user_id=?`)
       .run(balance, amount > 0 ? amount : 0, amount < 0 ? -amount : 0, userId);
     const r = db.prepare('INSERT INTO coin_ledger(user_id,amount,balance_after,kind,ref,idempotency_key,meta) VALUES(?,?,?,?,?,?,?)')
@@ -289,7 +289,7 @@ export function createApp(opts = {}) {
           if (bonus > 0) applyCoinsTx(id, bonus, 'welcome_bonus', `welcome:${id}`);
           return db.prepare('SELECT * FROM users WHERE id=?').get(id);
         });
-        notify(user.id, 'welcome', `Welcome to ${setting('app_name')}!`, 'Your welcome Neon Coins are in your wallet.');
+        notify(user.id, 'welcome', `Welcome to ${setting('app_name')}!`, 'Your welcome Nido Coins are in your wallet.');
       } else {
         tx(db, () => {
           if (!user.google_sub)
@@ -369,7 +369,7 @@ export function createApp(opts = {}) {
       if (/UNIQUE/.test(e.message)) throw new HttpError(409, 'username or email already taken');
       throw e;
     }
-    notify(user.id, 'welcome', `Welcome to ${setting('app_name')}!`, 'Your welcome Neon Coins are in your wallet.');
+    notify(user.id, 'welcome', `Welcome to ${setting('app_name')}!`, 'Your welcome Nido Coins are in your wallet.');
     audit(user.id, 'auth.register', user.id, { role: user.role });
     const token = issueSession(res, user, req);
     send(res, 201, { accessToken: token, user: selfUser(user), wallet: walletOf(user.id) });
@@ -583,7 +583,7 @@ export function createApp(opts = {}) {
     const day = new Date().toISOString().slice(0, 10);
     const amount = Number(setting('daily_reward') || 0);
     const result = applyCoins(user.id, amount, 'daily_reward', `daily:${user.id}:${day}`, idem(body, `daily:${user.id}:${day}`));
-    if (!result.duplicate) notify(user.id, 'coins', `+${amount} Neon Coins`, 'Daily reward claimed');
+    if (!result.duplicate) notify(user.id, 'coins', `+${amount} Nido Coins`, 'Daily reward claimed');
     send(res, 200, { ...result, amount: result.duplicate ? 0 : amount });
   });
   route('GET', '/api/quests', async (req, res) => {
@@ -616,7 +616,7 @@ export function createApp(opts = {}) {
       const r = applyCoinsTx(user.id, quest.reward, 'quest_reward', `quest:${quest.id}:${user.id}`, idem(body, `quest:${quest.id}:${user.id}`));
       return { ...r, amount: r.duplicate ? 0 : quest.reward };
     });
-    if (!result.duplicate) notify(user.id, 'quest', `Quest complete: ${quest.title}`, `+${quest.reward} Neon Coins`);
+    if (!result.duplicate) notify(user.id, 'quest', `Quest complete: ${quest.title}`, `+${quest.reward} Nido Coins`);
     send(res, 200, result);
   });
   route('GET', '/api/store', async (req, res) => {
@@ -644,7 +644,7 @@ export function createApp(opts = {}) {
       db.prepare('INSERT INTO purchases(user_id,product_id,price,ledger_ref) VALUES(?,?,?,?)').run(user.id, product.id, product.price, ref);
       return { duplicate: false, balance: r.balance };
     });
-    if (!result.duplicate) notify(user.id, 'purchase', `Purchased ${product.name}`, `-${product.price} Neon Coins`);
+    if (!result.duplicate) notify(user.id, 'purchase', `Purchased ${product.name}`, `-${product.price} Nido Coins`);
     send(res, 200, result);
   });
   for (const action of ['equip', 'unequip']) {
@@ -760,7 +760,7 @@ export function createApp(opts = {}) {
     const earnedToday = db.prepare(`SELECT COALESCE(SUM(reward),0) s FROM game_scores WHERE user_id=?
       AND date(created_at)=date('now')`).get(user.id).s;
     let reward = Math.min(50, Math.floor(score / spec.per));
-    reward = Math.max(0, Math.min(reward, 300 - earnedToday)); // 300 NC/day game cap
+    reward = Math.max(0, Math.min(reward, 300 - earnedToday)); // 300 Nido Coins/day game cap
     const result = tx(db, () => {
       const r = db.prepare('INSERT INTO game_scores(user_id,game,score,reward) VALUES(?,?,?,?)')
         .run(user.id, body.game, Math.floor(score), reward);
@@ -770,7 +770,7 @@ export function createApp(opts = {}) {
         : walletOf(user.id).balance;
       return { scoreId: id, reward, balance: bal };
     });
-    if (reward > 0) notify(user.id, 'coins', `+${reward} Neon Coins`, `${body.game} reward`);
+    if (reward > 0) notify(user.id, 'coins', `+${reward} Nido Coins`, `${body.game} reward`);
     send(res, 200, result);
   });
   route('POST', '/api/games/spin', async (req, res, p, body) => {
@@ -863,7 +863,7 @@ export function createApp(opts = {}) {
     const results = tx(db, () => recipients.map(uid =>
       ({ userId: uid, ...applyCoinsTx(uid, amount, amount > 0 ? 'admin_giveaway' : 'admin_adjustment',
         `${key}:${uid}`, `${key}:${uid}`, { by: actor.id, reason: String(body.reason || '').slice(0, 200) }) })));
-    for (const r of results) if (!r.duplicate) notify(r.userId, 'coins', `${amount > 0 ? '+' : ''}${amount} Neon Coins`, String(body.reason || 'Admin giveaway'));
+    for (const r of results) if (!r.duplicate) notify(r.userId, 'coins', `${amount > 0 ? '+' : ''}${amount} Nido Coins`, String(body.reason || 'Admin giveaway'));
     audit(actor.id, 'admin.coins_give', body.all ? 'all' : body.userId, { amount, count: recipients.length });
     send(res, 200, { ok: true, results });
   });
@@ -1108,5 +1108,5 @@ function wsFrame(data, opcode = 0x01) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const port = Number(process.env.PORT || 4173);
   const app = createApp();
-  app.listen(port).then(p => console.log(`NeonSquad 2.0 running at http://localhost:${p}`));
+  app.listen(port).then(p => console.log(`Nido running at http://localhost:${p}`));
 }
