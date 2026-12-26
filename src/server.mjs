@@ -475,7 +475,7 @@ export function createApp(opts = {}) {
     if (user.role === 'OWNER') {
       const owners = db.prepare("SELECT COUNT(*) c FROM users WHERE role='OWNER' AND banned=0").get().c;
       if (owners <= 1)
-        throw new HttpError(409, 'You are the only OWNER. Make another account OWNER first, then delete — ورنہ ایپ کا کوئی مالک نہیں رہے گا۔');
+        throw new HttpError(409, 'You are the only OWNER. Make another account OWNER first, then delete, otherwise the app will have no owner.');
     }
     tx(db, () => {
       // Rows without ON DELETE CASCADE are cleaned/anonymized first so other

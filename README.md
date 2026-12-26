@@ -24,69 +24,59 @@ wired to the real backend. There are no mock transactions and no hardcoded admin
 > for all four are included, and the exact build/signing steps are below. Do not claim
 > a platform build exists until it has been generated and tested on that platform.
 
-## مکمل خلاصہ — اردو میں (Yahyaa کے لیے)
+## Summary
 
-یہ Nido ہے: ایک گیمنگ سوشل ایپ، ویب سائٹ نہیں۔ اس کا مقصد ہے کہ یہ
-Android (Play Store)، iPhone/iPad (App Store)، Windows (Microsoft Store) اور
-macOS پر ڈاؤن لوڈ ہو سکے۔ اس وقت مکمل سورس کوڈ، بیک اینڈ اور ڈیٹا بیس تیار ہیں
-اور **16 میں سے 16 ٹیسٹ پاس** ہیں۔ اسٹور والی حتمی فائلیں ابھی نہیں بنیں، کیونکہ
-ان کے لیے ہر پلیٹ فارم کے اپنے ٹولز اور Yahyaa کے اپنے ڈویلپر اکاؤنٹس درکار ہیں۔
+Nido is a gaming social app, not a website. The goal is for it to be
+downloadable on Android (Play Store), iPhone/iPad (App Store), Windows
+(Microsoft Store) and macOS. The full source code, backend and database are
+ready and **19 of 19 tests pass**. Final store builds do not exist yet,
+because they need each platform's own tools and Yahyaa's own developer
+accounts.
 
-### ایپ میں کیا کیا ہے
+### What's in the app
 
-- **لاگ اِن اور ”Are you admin؟“ اسکرین:** لاگ اِن کے بعد پہلی اسکرین پر سوال آتا ہے۔
-  **”No, I am not admin“** دبانے سے عام ایپ کھلتی ہے۔ **”Yes, I am an admin“**
-  دبانے سے سرور اکاؤنٹ کا اصل کردار چیک کرتا ہے؛ صرف اصل ایڈمن کو ایڈمن پینل
-  ملتا ہے۔ عام صارف ایڈمن بننے کی درخواست بھیج سکتا ہے اور مالک اسے منظور کر کے
-  ایڈمن بنا سکتا ہے۔
-- **کوئی خفیہ ایڈمن کوڈ نہیں:** ایپ میں کوئی مشترکہ ایڈمن پاس ورڈ/کوڈ نہیں رکھا گیا،
-  کیونکہ جو بھی وہ کوڈ جان لے وہ ایڈمن بن جائے گا۔ ایڈمن صرف سرور پر موجود کردار
-  سے بنتا ہے۔
-- **Google / Gmail سے لاگ اِن:** لاگ اِن اسکرین پر ”Continue with Google“ کا بٹن ہے۔
-  مالک کی ای میل `yahyaatariq2030@gmail.com` ہے؛ اسی Gmail سے تصدیق شدہ Google
-  لاگ اِن کرنے پر اکاؤنٹ **OWNER** بنے گا اور ایڈمن پینل سے دوسروں کو ایڈمن بنا سکے گا۔
-  یہ ای میل ڈیپلائمنٹ سیٹنگ `NEONSQUAD_OWNER_EMAILS` میں رکھی گئی ہے، ایپ کے کوڈ میں نہیں۔
-  لائیو Google لاگ اِن کے لیے Yahyaa کو اپنے Google Cloud میں OAuth سیٹنگ بنانی ہوگی
-  (مراحل نیچے ”Google sign-in setup“ میں ہیں)؛ خفیہ معلومات صرف ہوسٹ کی سیٹنگ میں
-  ڈالیں، کوڈ یا چیٹ میں نہیں۔
-- **ایڈمن پینل (`/admin`):** OWNER، HEAD_ADMIN، ADMIN، MODERATOR اور SUPPORT کردار؛
-  صارفین کی تلاش، کردار بدلنا، بین/ان بین، Nido Coins دینا، کوئسٹ بنانا، اسٹور
-  چلانا، رپورٹس، اعلانات، چیٹ نگرانی اور سرگرمی کا ریکارڈ۔ ہر ایڈمن عمل سرور پر چیک ہوتا ہے۔
-- **Nido Coins:** اصل ڈیٹا بیس والا بٹوہ، خوش آمدید بونس، روزانہ انعام، مکمل لین دین
-  کی تاریخ، اور ڈپلیکیٹ انعام کی روک تھام۔
-- **کوئسٹ، Nido Store اور انوینٹری:** کوئسٹ مکمل کر کے انعام، کاسمیٹک چیزیں خریدنا،
-  پہننا/اتارنا اور خریداری کی تاریخ۔
-- **دوست اور چیٹ:** دوست تلاش کرنا، درخواستیں، آن لائن حیثیت، نجی ریئل ٹائم چیٹ،
-  اَن ریڈ گنتی، ریڈ رسیدیں، بلاک اور رپورٹ۔
-- **8 منی گیمز:** کلکر، ری ایکشن، میموری، نمبر گیسنگ، ٹریویا، روزانہ اسپن،
-  راک پیپر سیزرز اور آرکیڈ؛ انعام سرور کی حد اور کول ڈاؤن کے ساتھ ملتا ہے۔
-- **نوٹیفکیشن اور آف لائن:** ایپ کے اندر نوٹیفکیشن، آف لائن اسکرین کیش اور آف لائن بینر۔
-  سکے، خریداری اور انعام ہمیشہ سرور سے تصدیق ہوتے ہیں، آف لائن نہیں۔
-- **ڈیزائن:** گہرا نیون جامنی/بجلی نیلا گیمنگ ڈیزائن، کسٹم آئیکن، اسپلش اسکرین،
-  موبائل پر نیچے نیویگیشن اور ڈیسک ٹاپ پر سائیڈ بار۔
+- **Login and "Are you admin?" screen:** the first screen after login asks
+  this question. **"No, I am not admin"** opens the normal app. **"Yes, I am
+  an admin"** makes the server check the account's real role; only a real
+  admin reaches the Admin Panel. A normal user can request admin access and
+  the owner can approve it.
+- **No secret admin code:** there is no shared admin password/code in the
+  app, because anyone who learned it would become admin. Admin comes only
+  from the server-side role.
+- **Google / Gmail sign-in:** the login screen has a "Continue with Google"
+  button. The owner emails are set in the deployment setting
+  `NEONSQUAD_OWNER_EMAILS`, not in the app code; signing in with Google using
+  an owner Gmail makes the account **OWNER**, and the Admin Panel can then
+  make others admin. Secrets go only in the host settings, never in code or
+  chat.
+- **Admin Panel (`/admin`):** OWNER, HEAD_ADMIN, ADMIN, MODERATOR and
+  SUPPORT roles; user search, role changes, ban/unban, granting Nido Coins,
+  quest creation, store management, reports, announcements, chat oversight
+  and an activity log. Every admin action is checked on the server.
+- **Nido Coins:** a real database wallet, welcome bonus, daily reward, full
+  transaction history, and duplicate-reward prevention.
+- **Quests, Nido Store and inventory:** complete quests for rewards, buy
+  cosmetic items, equip/unequip, and purchase history.
+- **Friends and chat:** friend search, requests, online status, private
+  real-time chat, unread counts, read receipts, block and report.
+- **8 mini-games:** clicker, reaction, memory, number guessing, trivia,
+  daily spin, rock-paper-scissors and arcade; rewards come with server caps
+  and cooldowns.
+- **Notifications and offline:** in-app notifications, offline app-shell
+  cache and an offline banner. Coins, purchases and rewards are always
+  confirmed by the server, never offline.
+- **Delete account:** in Profile & Settings, under Danger zone, with
+  password confirmation (or typing DELETE for Google-only accounts). The
+  only OWNER cannot delete until another OWNER exists.
+- **Design:** dark neon-purple / electric-blue gaming design, custom icon,
+  splash screen, bottom navigation on mobile and a sidebar on desktop.
 
-### آن لائن لگانا (ڈیپلائمنٹ)
+### Deployment
 
-تفصیلی آسان گائیڈ **[DEPLOY.md](DEPLOY.md)** میں ہے۔ خلاصہ یہ ہے:
-
-1. Yahyaa اپنا ہوسٹنگ اکاؤنٹ بنائے — **Render تجویز کردہ ہے** (`render.yaml` تیار ہے؛
-   `fly.toml` اور `Dockerfile` بھی موجود ہیں)۔ ڈیٹا محفوظ رکھنے والی ڈسک کے لیے
-   معمولی ماہانہ خرچ آ سکتا ہے۔
-2. پروجیکٹ GitHub پر رکھ کر Render Blueprint سے ڈیپلائے کرے؛ ڈیٹا بیس مستقل ڈسک
-   `/data/neonsquad.db` پر رہے اور بیک اینڈ صرف **ایک instance** چلے۔
-3. Google Cloud میں OAuth کلائنٹ بنا کر ڈیپلائے شدہ پتے کا redirect URI شامل کرے
-   اور `GOOGLE_CLIENT_ID`، `GOOGLE_CLIENT_SECRET`، `GOOGLE_REDIRECT_URI`
-   ہوسٹ کی سیٹنگ میں ڈالے۔
-4. دوبارہ ڈیپلائے کر کے چیک کرے: `/api/health` ٹھیک ہو، Google لاگ اِن سے مالک
-   کی Gmail داخل ہو، ”Are you admin؟“ پر Yes سے ایڈمن پینل کھلے، عام اکاؤنٹ کو
-   انکار ملے اور اس کی درخواست منظور ہو سکے، اور سرور دوبارہ شروع کرنے پر ڈیٹا باقی رہے۔
-
-### اس کے بعد کے مراحل
-
-بیک اینڈ آن لائن ہونے کے بعد Android، iPhone، Windows اور macOS کی حتمی فائلیں
-ان کے اپنے ٹولز سے بنیں گی اور Yahyaa کے اپنے Google Play، Apple Developer اور
-Microsoft Partner Center اکاؤنٹس سے اسٹورز پر جائیں گی۔ ہر اسٹور اپنی جانچ کے بعد
-ایپ شائع کرتا ہے۔
+The detailed guide is in **[DEPLOY.md](DEPLOY.md)**. In short: deploy the
+backend (Render is recommended; `render.yaml` is ready), set the environment
+variables there, then build the native shells with Capacitor/Tauri once the
+platform toolchains and developer accounts are available.
 
 ## Run it now
 

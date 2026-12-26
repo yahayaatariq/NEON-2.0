@@ -92,20 +92,20 @@ function renderAdminGate(denied = false) {
     ${denied ? `<h2>🛡️ No admin access on this account</h2>
       <p class="muted">You are signed in as ${who}.<br>
       Admin rights are given by the owner from the Admin Panel — there is no admin code.</p>
-      <p>یہ اکاؤنٹ OWNER نہیں ہے۔ OWNER بننے کے لیے نیچے والا بٹن دبائیں،
-      پھر <b>Continue with Google</b> سے اپنی مالک والی Gmail چنیں۔</p>
+      <p>This account is not the OWNER. To become OWNER, tap the button below,
+      then choose your owner Gmail with <b>Continue with Google</b>.</p>
       <div class="row" style="justify-content:center;flex-wrap:wrap">
-        <button class="btn" id="gateLogout">Log out — لاگ آؤٹ کر کے Google سے آئیں</button>
+        <button class="btn" id="gateLogout">Log out and sign in with Google</button>
         <button class="btn ghost" id="gateContinue">Continue as normal user</button>
         <button class="btn ghost" id="gateRequest">Request admin access</button></div>
       <p class="muted" id="gateMsg"></p>`
     : `<h2>Are you admin?</h2>
       <p class="muted">Signed in as ${who}</p>
-      <p>اگر آپ مالک ہیں تو <b>Yes, I am an admin</b> دبائیں۔</p>
+      <p>If you are the owner, tap <b>Yes, I am an admin</b>.</p>
       <div class="row" style="justify-content:center;flex-wrap:wrap">
         <button class="btn ghost" id="gateNo">No, I am not admin</button>
         <button class="btn" id="gateYes">Yes, I am an admin</button></div>
-      <p style="margin-top:12px"><button class="btn ghost" id="gateLogout">Log out — دوسرے اکاؤنٹ سے آئیں</button></p>
+      <p style="margin-top:12px"><button class="btn ghost" id="gateLogout">Log out / switch account</button></p>
       <p class="muted" id="gateMsg"></p>`}
     </div></div>`;
   const finish = (view) => { gateAnswered = true; go(view); };
@@ -492,17 +492,16 @@ async function viewProfile(main) {
       <button class="btn ghost">Change password (logs out everywhere)</button></form>
       <div class="row" style="margin-top:16px"><button class="btn" id="logout">Log out</button>
       <button class="btn danger" id="logoutAll">Log out of all devices</button></div></div>
-    <div class="card" style="border:1px solid #ff4d6d"><h3>⚠️ Danger zone — خطرے والا حصہ</h3>
-      <p class="muted">Delete your account forever: profile, Nido Coins, friends, chats and items are removed. This cannot be undone.<br>
-      اپنا اکاؤنٹ ہمیشہ کے لیے مٹائیں: پروفائل، Nido Coins، دوست، چیٹس اور چیزیں ختم ہو جائیں گی۔ یہ واپس نہیں ہو سکتا۔</p>
-      <button class="btn danger" id="deleteAccountBtn">🗑️ Delete account — اکاؤنٹ مٹائیں</button>
+    <div class="card" style="border:1px solid #ff4d6d"><h3>⚠️ Danger zone</h3>
+      <p class="muted">Delete your account forever: profile, Nido Coins, friends, chats and items are removed. This cannot be undone.</p>
+      <button class="btn danger" id="deleteAccountBtn">🗑️ Delete account</button>
       <form id="deleteAccountForm" style="display:none;margin-top:14px">
-        <p><b>Are you sure? کیا آپ کو یقین ہے؟</b> This is permanent — یہ ہمیشہ کے لیے ہے۔</p>
+        <p><b>Are you sure?</b> This is permanent.</p>
         ${me.hasPassword === false
-          ? '<label>Type DELETE to confirm — تصدیق کے لیے DELETE لکھیں<input name="confirmText" autocomplete="off" placeholder="DELETE" required></label>'
-          : '<label>Your password — آپ کا پاس ورڈ<input name="password" type="password" autocomplete="current-password" required></label>'}
-        <div class="row"><button class="btn danger">Yes, delete forever — ہاں، ہمیشہ کے لیے مٹائیں</button>
-        <button class="btn ghost" type="button" id="deleteCancel">Cancel — رہنے دیں</button></div>
+          ? '<label>Type DELETE to confirm<input name="confirmText" autocomplete="off" placeholder="DELETE" required></label>'
+          : '<label>Your password<input name="password" type="password" autocomplete="current-password" required></label>'}
+        <div class="row"><button class="btn danger">Yes, delete forever</button>
+        <button class="btn ghost" type="button" id="deleteCancel">Cancel</button></div>
       </form></div>`;
   $('#profileForm').onsubmit = async (e) => { e.preventDefault(); const fd = new FormData(e.target);
     const r = await api('/api/me', { method: 'PATCH', body: { bio: fd.get('bio'), avatarHue: Number(fd.get('avatarHue')) } });
@@ -530,7 +529,7 @@ async function viewProfile(main) {
         ? { confirmText: fd.get('confirmText') } : { password: fd.get('password') } });
       accessToken = null; me = null; wallet = null; unread = 0; activeConv = null; gateAnswered = false;
       if (ws) ws.close();
-      toast('Account deleted — اکاؤنٹ مٹ گیا');
+      toast('Account deleted');
       go('home');
     } catch (err) { toast(err.message); } };
 }
