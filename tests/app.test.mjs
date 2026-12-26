@@ -50,6 +50,10 @@ test('persistent login: refresh rotates token, old refresh token reuse revokes s
   const r1 = await owner.call('POST', '/api/auth/refresh');
   assert.equal(r1.status, 200);
   assert.notEqual(owner.cookie, oldCookie); // rotated
+  // Rotate once more so oldCookie falls outside the 30s grace window
+  // (the grace itself is covered in auth-gate-google.test.mjs):
+  const r2 = await owner.call('POST', '/api/auth/refresh');
+  assert.equal(r2.status, 200);
   const thief = client(); thief.cookie = oldCookie;
   const reuse = await thief.call('POST', '/api/auth/refresh');
   assert.equal(reuse.status, 401); // reuse detected -> session revoked

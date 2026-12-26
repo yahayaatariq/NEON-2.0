@@ -214,7 +214,7 @@ export function createApp(opts = {}) {
   // a shared code: they come from the account's server-side role, the owner-email
   // allowlist below (verified Google email only), or promotion in the Admin Panel.
   const oauthCookie = (value, maxAge) =>
-    `ns_oauth=${value}; HttpOnly; Path=/api/auth/google; SameSite=Lax; Max-Age=${maxAge}${secureCookies ? '; Secure' : ''}`;
+    `ns_oauth=${value}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAge}${secureCookies ? '; Secure' : ''}`;
   function redirect(res, location) { res.writeHead(302, { Location: location }); res.end(); }
   route('GET', '/api/auth/google/status', (req, res) =>
     send(res, 200, { configured: googleConfigured() }));
@@ -234,7 +234,8 @@ export function createApp(opts = {}) {
     redirect(res, `https://accounts.google.com/o/oauth2/v2/auth?${q}`);
   });
   route('GET', '/api/auth/google/callback', async (req, res, p, body, url) => {
-    const fail = (reason) => { res.setHeader('Set-Cookie', oauthCookie('', 0));
+    const fail = (reason) => { console.warn('google sign-in failed:', reason);
+      res.setHeader('Set-Cookie', oauthCookie('', 0));
       redirect(res, `/?google=error&reason=${encodeURIComponent(reason)}`); };
     if (!googleConfigured()) return fail('not_configured');
     if (url.searchParams.get('error')) return fail('cancelled');
@@ -395,17 +396,28 @@ export function createApp(opts = {}) {
     const sessionId = raw.slice(0, dot), refresh = raw.slice(dot + 1);
     const session = db.prepare('SELECT * FROM sessions WHERE id=?').get(sessionId);
     if (!session || session.revoked || Date.parse(session.expires_at) < Date.now()) throw new HttpError(401, 'session expired');
-    if (sha(refresh) !== session.refresh_hash) {
-      // Reused/rotated token presented: treat as compromise, revoke the session.
+    const presented = sha(refresh);
+    const inGrace = session.prev_refresh_hash && presented === session.prev_refresh_hash
+      && session.prev_refresh_until && session.prev_refresh_until > Date.now();
+    if (presented !== session.refresh_hash && !inGrace) {
+      // Reused/rotated token presented outside the grace window: treat as
+      // compromise, revoke the session.
       db.prepare('UPDATE sessions SET revoked=1 WHERE id=?').run(sessionId);
       clearRefreshCookie(res);
       throw new HttpError(401, 'session revoked');
     }
     const user = db.prepare('SELECT * FROM users WHERE id=?').get(session.user_id);
     if (!user || user.banned) { db.prepare('UPDATE sessions SET revoked=1 WHERE id=?').run(sessionId); throw new HttpError(403, 'account unavailable'); }
-    const next = randomBytes(32).toString('base64url'); // rotate on every refresh
-    db.prepare("UPDATE sessions SET refresh_hash=?, last_used_at=datetime('now') WHERE id=?").run(sha(next), sessionId);
-    setRefreshCookie(res, sessionId, next);
+    if (!inGrace) {
+      const next = randomBytes(32).toString('base64url'); // rotate on every refresh
+      // Keep the just-rotated token valid for 30s: a second refresh already in
+      // flight (double tap, reload while Render wakes) must not revoke the
+      // session. That request gets an access token; the browser's cookie jar
+      // already holds the new cookie from the first response.
+      db.prepare("UPDATE sessions SET refresh_hash=?, prev_refresh_hash=?, prev_refresh_until=?, last_used_at=datetime('now') WHERE id=?")
+        .run(sha(next), session.refresh_hash, Date.now() + 30_000, sessionId);
+      setRefreshCookie(res, sessionId, next);
+    }
     send(res, 200, { accessToken: accessToken(user, sessionId), user: selfUser(user), wallet: walletOf(user.id) });
   });
 

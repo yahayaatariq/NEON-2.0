@@ -285,3 +285,22 @@ test('delete account: Google-only account confirms by typing DELETE', async () =
     assert.equal((await c.call('GET', '/api/me')).status, 401);
   });
 });
+
+test('refresh grace: previous token within 30s does not revoke the session', async () => {
+  await withApp({}, async (base) => {
+    const c = makeClient(base);
+    await c.call('POST', '/api/auth/register',
+      { username: 'grace1', email: 'grace1@example.com', password: 'password123' });
+    const firstCookie = c.cookie;
+    const r1 = await c.call('POST', '/api/auth/refresh');
+    assert.equal(r1.status, 200);
+    // Second in-flight refresh still carrying the pre-rotation cookie:
+    const r2 = await c.call('POST', '/api/auth/refresh', null,
+      { headers: { Cookie: firstCookie } });
+    assert.equal(r2.status, 200);
+    // Session survives and the rotated cookie still works:
+    const r3 = await c.call('POST', '/api/auth/refresh');
+    assert.equal(r3.status, 200);
+    assert.equal((await c.call('GET', '/api/me')).status, 200);
+  });
+});

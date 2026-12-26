@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS users(
  last_seen_at TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')));
 CREATE TABLE IF NOT EXISTS sessions(
  id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
- refresh_hash TEXT NOT NULL, user_agent TEXT, ip TEXT,
+ refresh_hash TEXT NOT NULL, prev_refresh_hash TEXT, prev_refresh_until INTEGER,
+ user_agent TEXT, ip TEXT,
  created_at TEXT NOT NULL DEFAULT (datetime('now')), last_used_at TEXT,
  expires_at TEXT NOT NULL, revoked INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id,revoked);
@@ -116,6 +117,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_admin_req_one_pending
 INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES(1,datetime('now'));
 INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES(2,datetime('now'));
 INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES(3,datetime('now'));
+INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES(4,datetime('now'));
 `;
 
 export function openDb(path) {
@@ -132,6 +134,14 @@ export function openDb(path) {
   // confirmation instead of a password the user never chose.
   if (userCols.length && !userCols.some(c => c.name === 'password_set')) {
     db.exec('ALTER TABLE users ADD COLUMN password_set INTEGER NOT NULL DEFAULT 1');
+  }
+  // Migration v4: short grace window for the previous refresh token, so two
+  // near-simultaneous refreshes (double tap / reload on a slow connection)
+  // do not revoke the session the user just signed in with.
+  const sessionCols = db.prepare("PRAGMA table_info(sessions)").all();
+  if (sessionCols.length && !sessionCols.some(c => c.name === 'prev_refresh_hash')) {
+    db.exec('ALTER TABLE sessions ADD COLUMN prev_refresh_hash TEXT');
+    db.exec('ALTER TABLE sessions ADD COLUMN prev_refresh_until INTEGER');
   }
   db.exec(SCHEMA);
   const get = db.prepare('SELECT value FROM settings WHERE key=?');

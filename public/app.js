@@ -173,8 +173,13 @@ function renderAuth() {
       'Google sign-in is not set up yet — the owner must add Google credentials on the server (see README).';
   }).catch(() => { const n = $('#googleNote'); if (n) n.textContent = 'Google sign-in unavailable right now.'; });
   const gq = new URLSearchParams(location.search);
-  if (gq.get('google') === 'error')
-    $('#authError').textContent = 'Google sign-in did not complete (' + (gq.get('reason') || 'error') + '). Try again or use username + password.';
+  if (gq.get('google') === 'error') {
+    const err = $('#authError');
+    err.className = '';
+    err.style.cssText = 'background:#450a0a;border:2px solid #f43f5e;border-radius:12px;padding:14px;color:#fff;font-size:18px;line-height:1.5';
+    err.innerHTML = '⚠️ Google sign-in did not complete.<br>Reason: <b style="font-size:22px">'
+      + esc(gq.get('reason') || 'error') + '</b><br>Take a screenshot of this screen and send it to buddy, then tap Continue with Google to try again.';
+  }
   $('#tabLogin').onclick = () => setMode('login');
   $('#tabRegister').onclick = () => setMode('register');
   $('#authForm').onsubmit = async (e) => {
